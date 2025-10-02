@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Simulasi PLTA Mobile</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98D8E8 50%, #B0E0E6 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            padding: 0 10px;
+        }
+
+        .simulation-area {
+            position: relative;
+            height: 500px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 100%);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            margin-bottom: 15px;
+        }
+
+        /* Bendungan */
+        .dam {
+            position: absolute;
+            left: 20px;
+            top: 40px;
+            width: 120px;
+            height: 180px;
+            background: linear-gradient(to right, #696969, #808080);
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+        }
+
+        .dam::before {
+            content: '';
+            position: absolute;
+            top: -15px;
+            left: -15px;
+            right: -15px;
+            height: 30px;
+            background: #696969;
+            border-radius: 8px 8px 0 0;
+        }
+
+        /* Air di bendungan */
+        .water-reservoir {
+            position: absolute;
+            left: 30px;
+            top: 50px;
+            width: 100px;
+            height: 160px;
+            background: linear-gradient(to bottom, #4A90E2, #357ABD);
+            border-radius: 5px;
+            overflow: hidden;
+            transition: height 0.5s ease;
+        }
+
+        .water-reservoir.low {
+            height: 80px;
+        }
+
+        /* Gelombang air */
+        .wave {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 15px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 50%;
+            animation: wave 3s infinite linear;
+        }
+
+        @keyframes wave {
+            0% { transform: translateX(-50%); }
+            100% { transform: translateX(0%); }
+        }
+
+        /* Pintu air */
+        .gate {
+            position: absolute;
+            left: 140px;
+            top: 130px;
+            width: 15px;
+            height: 60px;
+            background: #444;
+            border-radius: 5px;
+            transition: transform 0.5s ease;
+            transform-origin: top;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .gate.open {
+            transform: rotate(-90deg);
+        }
+
+        /* Pipa air */
+        .pipe {
+            position: absolute;
+            left: 155px;
+            top: 160px;
+            width: 140px;
+            height: 25px;
+            background: #666;
+            border-radius: 12px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        /* Aliran air */
+        .water-flow {
+            position: absolute;
+            left: 155px;
+            top: 167px;
+            width: 0;
+            height: 12px;
+            background: linear-gradient(to right, #4A90E2, #5BA0F2);
+            border-radius: 6px;
+            transition: width 0.5s ease;
+            overflow: hidden;
+        }
+
+        .water-flow.active {
+            width: 140px;
+        }
+
+        /* Turbin */
+        .turbine-house {
+            position: absolute;
+            left: 295px;
+            top: 120px;
+            width: 90px;
+            height: 90px;
+            background: #555;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .turbine {
+            width: 60px;
+            height: 60px;
+            position: relative;
+            transition: transform 0.1s ease;
+        }
+
+        .turbine.spinning {
+            animation: spin 0.5s infinite linear;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .blade {
+            position: absolute;
+            width: 100%;
+            height: 12px;
+            background: #888;
+            top: 50%;
+            left: 0;
+            transform-origin: center;
+            border-radius: 6px;
+        }
+
+        .blade:nth-child(1) { transform: translateY(-50%) rotate(0deg); }
+        .blade:nth-child(2) { transform: translateY(-50%) rotate(60deg); }
+        .blade:nth-child(3) { transform: translateY(-50%) rotate(120deg); }
+        .blade:nth-child(4) { transform: translateY(-50%) rotate(180deg); }
+        .blade:nth-child(5) { transform: translateY(-50%) rotate(240deg); }
+        .blade:nth-child(6) { transform: translateY(-50%) rotate(300deg); }
+
+        /* Generator - Diposisikan lebih dekat */
+        .generator {
+            position: absolute;
+            left: 295px;
+            top: 230px;
+            width: 90px;
+            height: 85px;
+            background: #777;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .generator-core {
+            width: 60px;
+            height: 60px;
+            background: #999;
+            border-radius: 50%;
+            position: relative;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #333;
+            font-size: 12px;
+        }
+
+        .generator.active .generator-core {
+            background: #FFD700;
+            box-shadow: 0 0 15px #FFD700;
+            animation: glow 1s infinite alternate;
+            color: #333;
+        }
+
+        @keyframes glow {
+            from { box-shadow: 0 0 15px #FFD700; }
+            to { box-shadow: 0 0 25px #FFD700, 0 0 35px #FFA500; }
+        }
+
+        /* Koneksi turbin-generator */
+        .connection {
+            position: absolute;
+            left: 335px;
+            top: 210px;
+            width: 10px;
+            height: 20px;
+            background: #444;
+            border-radius: 5px;
+        }
+
+        /* Listrik - Diposisikan lebih dekat */
+        .electricity {
+            position: absolute;
+            left: 295px;
+            top: 330px;
+            width: 90px;
+            height: 120px;
+        }
+
+        .power-line {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 3px;
+            background: #333;
+        }
+
+        .power-pole {
+            position: absolute;
+            left: 20px;
+            top: 0;
+            width: 5px;
+            height: 80px;
+            background: #444;
+        }
+
+        .power-pole:last-child {
+            left: 65px;
+        }
+
+        .bulb {
+            position: absolute;
+            left: 50%;
+            top: 20px;
+            transform: translateX(-50%);
+            width: 35px;
+            height: 45px;
+            background: #f0f0f0;
+            border-radius: 18px 18px 25px 25px;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+        }
+
+        .bulb.on {
+            background: #FFEB3B;
+            box-shadow: 0 3px 15px #FFEB3B, 0 0 25px #FFC107;
+        }
+
+        .bulb-base {
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 25px;
+            height: 15px;
+            background: #666;
+            border-radius: 0 0 8px 8px;
+        }
+
+        /* Kontrol Panel */
+        .control-panel {
+            background: rgba(255,255,255,0.95);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.2);
+            margin-bottom: 15px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 15px;
+            font-size: 14px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            touch-action: manipulation;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-open {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-open:hover {
+            background: #45a049;
+        }
+
+        .btn-close {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-close:hover {
+            background: #da190b;
+        }
+
+        /* Status Display */
+        .status {
+            display: flex;
+            justify-content: space-around;
+            gap: 10px;
+        }
+
+        .status-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            flex: 1;
+        }
+
+        .status-label {
+            font-size: 11px;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        .status-value {
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .status-value.on {
+            color: #4CAF50;
+        }
+
+        /* Info Panel */
+        .info-panel {
+            background: rgba(255,255,255,0.95);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+        }
+
+        .info-panel h2 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+            text-align: center;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .info-card {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 3px solid #4A90E2;
+        }
+
+        .info-card h3 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+            font-size: 1em;
+        }
+
+        .info-card p {
+            color: #666;
+            line-height: 1.5;
+            font-size: 0.9em;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 480px) {
+            .simulation-area {
+                height: 450px;
+            }
+            
+            .dam {
+                left: 15px;
+                top: 30px;
+                width: 90px;
+                height: 140px;
+            }
+            
+            .water-reservoir {
+                left: 20px;
+                top: 40px;
+                width: 80px;
+                height: 110px;
+            }
+            
+            .water-reservoir.low {
+                height: 55px;
+            }
+            
+            .gate {
+                left: 105px;
+                top: 100px;
+                width: 12px;
+                height: 50px;
+            }
+            
+            .pipe {
+                left: 117px;
+                top: 125px;
+                width: 120px;
+                height: 20px;
+            }
+            
+            .water-flow {
+                left: 117px;
+                top: 130px;
+                height: 10px;
+            }
+            
+            .water-flow.active {
+                width: 120px;
+            }
+            
+            .turbine-house {
+                left: 237px;
+                top: 90px;
+                width: 75px;
+                height: 75px;
+            }
+            
+            .turbine {
+                width: 50px;
+                height: 50px;
+            }
+            
+            .generator {
+                left: 237px;
+                top: 175px;
+                width: 75px;
+                height: 70px;
+            }
+            
+            .generator-core {
+                width: 50px;
+                height: 50px;
+                font-size: 10px;
+            }
+            
+            .connection {
+                left: 270px;
+                top: 165px;
+                width: 8px;
+                height: 10px;
+            }
+            
+            .electricity {
+                left: 237px;
+                top: 255px;
+                width: 75px;
+                height: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌊 Simulasi PLTA Mobile 🌊</h1>
+        
+        <div class="simulation-area">
+            <!-- Bendungan -->
+            <div class="dam"></div>
+            <div class="water-reservoir" id="waterReservoir">
+                <div class="wave"></div>
+            </div>
+            
+            <!-- Pintu Air -->
+            <div class="gate" id="gate"></div>
+            
+            <!-- Pipa -->
+            <div class="pipe"></div>
+            <div class="water-flow" id="waterFlow"></div>
+            
+            <!-- Turbin -->
+            <div class="turbine-house">
+                <div class="turbine" id="turbine">
+                    <div class="blade"></div>
+                    <div class="blade"></div>
+                    <div class="blade"></div>
+                    <div class="blade"></div>
+                    <div class="blade"></div>
+                    <div class="blade"></div>
+                </div>
+            </div>
+            
+            <!-- Koneksi turbin-generator -->
+            <div class="connection"></div>
+            
+            <!-- Generator - Sekarang lebih dekat dan lebih besar -->
+            <div class="generator" id="generator">
+                <div class="generator-core">GEN</div>
+            </div>
+            
+            <!-- Listrik - Diposisikan di bawah generator -->
+            <div class="electricity">
+                <div class="power-line"></div>
+                <div class="power-pole"></div>
+                <div class="power-pole"></div>
+                <div class="bulb" id="bulb">
+                    <div class="bulb-base"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="control-panel">
+            <div class="button-group">
+                <button class="btn btn-open" id="btnOpen">Buka</button>
+                <button class="btn btn-close" id="btnClose">Tutup</button>
+            </div>
+            <div class="status">
+                <div class="status-item">
+                    <span class="status-label">Pintu</span>
+                    <span class="status-value" id="gateStatus">Tutup</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Turbin</span>
+                    <span class="status-value" id="turbineStatus">Mati</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Listrik</span>
+                    <span class="status-value" id="powerStatus">Mati</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="info-panel">
+            <h2>Cara Kerja PLTA</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>🏞️ Bendungan</h3>
+                    <p>Menampung air untuk menciptakan energi potensial tinggi.</p>
+                </div>
+                <div class="info-card">
+                    <h3>🚪 Pintu Air</h3>
+                    <p>Mengontrol aliran air ke turbin dengan membuka/menutup.</p>
+                </div>
+                <div class="info-card">
+                    <h3>⚙️ Turbin</h3>
+                    <p>Air menggerakkan sudu-sudu turbin, menghasilkan energi mekanik.</p>
+                </div>
+                <div class="info-card">
+                    <h3>⚡ Generator</h3>
+                    <p>Mengubah energi mekanik menjadi listrik yang siap digunakan.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Element references
+        const gate = document.getElementById('gate');
+        const waterFlow = document.getElementById('waterFlow');
+        const turbine = document.getElementById('turbine');
+        const generator = document.getElementById('generator');
+        const bulb = document.getElementById('bulb');
+        const waterReservoir = document.getElementById('waterReservoir');
+        const btnOpen = document.getElementById('btnOpen');
+        const btnClose = document.getElementById('btnClose');
+        const gateStatus = document.getElementById('gateStatus');
+        const turbineStatus = document.getElementById('turbineStatus');
+        const powerStatus = document.getElementById('powerStatus');
+
+        let isOpen = false;
+        let isGenerating = false;
+
+        // Fungsi untuk membuka pintu air
+        function openGate() {
+            if (isOpen) return;
+            
+            isOpen = true;
+            gate.classList.add('open');
+            waterFlow.classList.add('active');
+            waterReservoir.classList.add('low');
+            
+            // Update status
+            gateStatus.textContent = 'Buka';
+            gateStatus.classList.add('on');
+            
+            // Mulai turbin setelah delay
+            setTimeout(() => {
+                turbine.classList.add('spinning');
+                turbineStatus.textContent = 'Putar';
+                turbineStatus.classList.add('on');
+                
+                // Mulai generator setelah delay
+                setTimeout(() => {
+                    generator.classList.add('active');
+                    bulb.classList.add('on');
+                    powerStatus.textContent = 'Hidup';
+                    powerStatus.classList.add('on');
+                    isGenerating = true;
+                }, 500);
+            }, 500);
+        }
+
+        // Fungsi untuk menutup pintu air
+        function closeGate() {
+            if (!isOpen) return;
+            
+            isOpen = false;
+            gate.classList.remove('open');
+            waterFlow.classList.remove('active');
+            waterReservoir.classList.remove('low');
+            
+            // Update status
+            gateStatus.textContent = 'Tutup';
+            gateStatus.classList.remove('on');
+            
+            // Hentikan turbin setelah delay
+            setTimeout(() => {
+                turbine.classList.remove('spinning');
+                turbineStatus.textContent = 'Mati';
+                turbineStatus.classList.remove('on');
+                
+                // Hentikan generator setelah delay
+                setTimeout(() => {
+                    generator.classList.remove('active');
+                    bulb.classList.remove('on');
+                    powerStatus.textContent = 'Mati';
+                    powerStatus.classList.remove('on');
+                    isGenerating = false;
+                }, 500);
+            }, 500);
+        }
+
+        // Event listeners
+        btnOpen.addEventListener('click', openGate);
+        btnClose.addEventListener('click', closeGate);
+        gate.addEventListener('click', () => {
+            if (isOpen) {
+                closeGate();
+            } else {
+                openGate();
+            }
+        });
+
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault();
+                if (isOpen) {
+                    closeGate();
+                } else {
+                    openGate();
+                }
+            }
+        });
+
+        // Touch feedback untuk mobile
+        document.querySelectorAll('.btn').forEach(btn => {
+            btn.addEventListener('touchstart', () => {
+                btn.style.transform = 'scale(0.95)';
+            });
+            btn.addEventListener('touchend', () => {
+                btn.style.transform = 'scale(1)';
+            });
+        });
+
+        // Prevent zoom on double tap
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    </script>
+</body>
+</html>
